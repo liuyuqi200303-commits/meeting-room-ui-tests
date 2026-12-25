@@ -1,50 +1,28 @@
-from pathlib import Path
 import pytest
-from selenium import webdriver
-from pages import BookingPage
 
 
-@pytest.fixture(scope="session")
-def driver():
-    options = webdriver.ChromeOptions()
-    options.add_argument("--headless=new")
-    options.add_argument("--window-size=1300,900")
-    browser = webdriver.Chrome(options=options)
-    yield browser
-    browser.quit()
-
-
-@pytest.fixture
-def page(driver):
-    driver.get(Path(__file__).with_name("index.html").as_uri())
-    return BookingPage(driver)
-
-
-@pytest.fixture
-def desk(page):
-    page.login()
-    assert page.field("desk").is_displayed()
-    return page
-
-
-@pytest.mark.parametrize("user,pwd,msg", [
-    ("", "room123", "请填写账号和密码"),
-    ("demo", "", "请填写账号和密码"),
-    ("guest", "room123", "账号或密码错误"),
-    ("demo", "wrong", "账号或密码错误")])
+@pytest.mark.parametrize(
+    "user,pwd,msg",
+    [
+        ("", "room123", "请填写账号和密码"),
+        ("demo", "", "请填写账号和密码"),
+        ("unknown", "room123", "账号或密码错误"),
+        ("demo", "wrong", "账号或密码错误"),
+    ],
+)
 def test_login_error(page, user, pwd, msg):
     page.login(user, pwd)
     assert page.field("msg").text == msg
     assert page.field("login").is_displayed()
 
 
-@pytest.mark.parametrize("start,end", [(10,10), (12,10)])
+@pytest.mark.parametrize("start,end", [(10, 10), (12, 10)])
 def test_invalid_range(desk, start, end):
     assert desk.book(start, end) == "结束时间必须晚于开始时间"
     assert not desk.rows()
 
 
-@pytest.mark.parametrize("start,end", [(10,12), (9,11), (11,13), (9,13), (10,11)])
+@pytest.mark.parametrize("start,end", [(10, 12), (9, 11), (11, 13), (9, 13), (10, 11)])
 def test_overlap(desk, start, end):
     assert desk.book() == "预约成功"
     before = desk.rows()
@@ -53,8 +31,10 @@ def test_overlap(desk, start, end):
     assert desk.rows() == before
 
 
-@pytest.mark.parametrize("start,end,room,day", [
-    (9,10,0,0), (12,13,0,0), (10,12,1,0), (10,12,0,1)])
+@pytest.mark.parametrize(
+    "start,end,room,day",
+    [(9, 10, 0, 0), (12, 13, 0, 0), (10, 12, 1, 0), (10, 12, 0, 1)],
+)
 def test_allowed(desk, start, end, room, day):
     assert desk.book() == "预约成功"
     assert desk.book(start, end, room, day) == "预约成功"

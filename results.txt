@@ -1,22 +1,4 @@
-============================= test session starts =============================
-collecting ... collected 17 items
-
-test_booking.py::test_login_error[-room123-\u8bf7\u586b\u5199\u8d26\u53f7\u548c\u5bc6\u7801] PASSED [  5%]
-test_booking.py::test_login_error[demo--\u8bf7\u586b\u5199\u8d26\u53f7\u548c\u5bc6\u7801] PASSED [ 11%]
-test_booking.py::test_login_error[guest-room123-\u8d26\u53f7\u6216\u5bc6\u7801\u9519\u8bef] PASSED [ 17%]
-test_booking.py::test_login_error[demo-wrong-\u8d26\u53f7\u6216\u5bc6\u7801\u9519\u8bef] PASSED [ 23%]
-test_booking.py::test_invalid_range[10-10] PASSED                        [ 29%]
-test_booking.py::test_invalid_range[12-10] PASSED                        [ 35%]
-test_booking.py::test_overlap[10-12] PASSED                              [ 41%]
-test_booking.py::test_overlap[9-11] PASSED                               [ 47%]
-test_booking.py::test_overlap[11-13] PASSED                              [ 52%]
-test_booking.py::test_overlap[9-13] PASSED                               [ 58%]
-test_booking.py::test_overlap[10-11] PASSED                              [ 64%]
-test_booking.py::test_allowed[9-10-0-0] PASSED                           [ 70%]
-test_booking.py::test_allowed[12-13-0-0] PASSED                          [ 76%]
-test_booking.py::test_allowed[10-12-1-0] PASSED                          [ 82%]
-test_booking.py::test_allowed[10-12-0-1] PASSED                          [ 88%]
-test_booking.py::test_filter PASSED                                      [ 94%]
-test_booking.py::test_cancel_and_rebook PASSED                           [100%]
-
-============================= 17 passed in 31.16s =============================
+Chrome / SQLite / Python 3.12
+48 passed in 128.94s (0:02:08)
+Edge / MySQL 8.0.40 / Python 3.12
+48 passed in 149.19s (0:02:29)

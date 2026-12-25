@@ -1,0 +1,14 @@
+reject_name 无效名称不能新增会议室
+room_lifecycle 新增改名后员工可查，删除后恢复原数量
+review 审批通过占用时段，拒绝释放时段
+protected_room 有预约记录的会议室不能删除
+role_gate 未登录返回401，员工管理操作返回403
+persistence 刷新页面后预约仍可查
+logout 退出并刷新后显示登录页
+approved_cancel 通过后取消，另一人可预约原时段
+login_error 无效登录显示明确提示
+invalid_range 非递增时间被拒绝
+overlap 冲突提示且列表保持不变
+allowed 相邻时段或不同日期和房间允许预约
+filter 切换筛选及恢复全部
+cancel_and_rebook 取消弹窗保留，确认后可重订

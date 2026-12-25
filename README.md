@@ -1,22 +1,52 @@
-# 晴窗 · 会议室预约 Web UI 自动化测试
+# 晴窗 · 会议室预约自动化测试
 
-双击 index.html 即可体验。演示账号 demo，密码 room123。数据仅保存在页面内存中，刷新重置。本项目仅验证浏览器交互，不涉及真实身份认证、多人同步或数据库。
+[![Regression](https://github.com/liuyuqi200303-commits/meeting-room-ui-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/liuyuqi200303-commits/meeting-room-ui-tests/actions/workflows/tests.yml)
 
-## 运行
-安装 Python 3.12 和 Chrome 后，在解压目录运行
+员工发起预约，管理员决定是否通过，第二位员工尝试预约同一时段。43 条 Selenium 用例验证实际浏览器交互，另有 5 条 Flask 请求测试验证管理操作的服务端权限。共 48 条。
 
-    python -m pip install -r requirements.txt
-    python -m pytest -v
+**快速演示**　安装依赖后运行 `python app.py`，打开 http://127.0.0.1:5000 。员工账号 demo、guest，管理员 admin，演示密码均为 room123。手动演示使用 rooms.db，自动测试另建临时库。首页是 Flask 模板，请通过服务访问。
 
-首次启动时 Selenium Manager 可能需要联网获取 ChromeDriver。若下载超时，可通过环境变量 SE_CHROMEDRIVER 指向与 Chrome 匹配的 chromedriver.exe 完整路径。
-要观察操作过程，注释掉 test_booking.py 中包含 --headless=new 的那一行。
+## 运行回归
 
-## 测试设计
-pages.py 封装登录、下拉选择、预约、列表读取、确认框处理。test_booking.py 复用浏览器，每个用例重新加载页面。
-- 异常登录 4 条。正常登录通过 desk Fixture 检查。
-- 非法起止时间 2 条，时段冲突 5 条，允许预约 4 条。
-- 会议室筛选 1 条，取消确认及重新预约 1 条。
+使用 Python 3.12 和 Chrome。建议在独立的虚拟环境中运行。
 
-## 演示步骤
-在南风厅预约明天 10 点到 12 点，之后预约 11 点到 13 点，检查冲突提示以及原记录是否保持不变。将开始时间改为 12 点，再次提交，应有两条相邻记录。
-可自行扩展筛选后取消的场景，验证取消青松厅的记录不会删除南风厅同一时段的预约。
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q --clean-alluredir --junitxml=artifacts/results.xml
+python export_cases.py
+npx --yes allure-commandline@2.46.1 generate artifacts/allure-results --single-file -o artifacts/report --clean
+```
+
+最后一步需要 Node.js 与 Java 17。打开 `artifacts/report/index.html` 查看报告。Excel 用例表位于 `artifacts/cases.xlsx`，从本次 JUnit XML 和 [预期行为](checks.txt) 生成。日志见 `artifacts/run.log`。也可在 Actions 下载每次构建的结果包。
+
+设置环境变量 `BROWSER=edge` 可切换到 Edge。Selenium 默认自动匹配浏览器驱动，也可用 `SE_CHROMEDRIVER` 或 `SE_EDGEDRIVER` 指定路径。失败截图附在 Allure 用例中。
+
+## 结构与数据流
+
+```mermaid
+flowchart LR
+  Tests[Pytest] --> POM[BookingPage]
+  POM --> Browser[Chrome / Edge]
+  Browser --> App[Flask]
+  Tests -->|角色权限断言| App
+  App --> DB[(SQLite / MySQL)]
+  Tests --> Reports[Allure / JUnit / Excel]
+```
+
+默认使用 SQLite。切换 MySQL 8 时，请仅使用独立测试实例，设置 QA_MYSQL_PORT、QA_MYSQL_USER、QA_MYSQL_PASSWORD。连接固定指向 127.0.0.1。账号需要创建和删除测试库的权限，每个用例只操作自己创建的随机 qa_ 库。不要连接生产库。
+
+## 测试计划与验收
+
+- 每条用例启动独立服务，浏览器会话复用，服务密钥独立。先验证登录、退出和管理权限，再测会议室生命周期与审批。
+- 待审批和已通过都占用时段。已有 10–12 时预约，11–13 时应冲突，12–13 时允许提交。拒绝或取消后应释放时段。
+- 以预约列表、跨用户可见性、弹窗操作和刷新后状态为验收条件。运行 `python -m pytest -v -k review` 观察两位员工与管理员之间的审批链路。
+
+## 回归记录与面试复盘
+
+[本地执行汇总](results.txt) · [用例和预期结果](checks.txt)
+
+**UI-01 · 已修复**　改名或审批提交后立即读取页面，Chrome 偶发旧元素失效。改为在提交前标记当前文档，等待新文档完成加载后重新定位，避免读取旧页面。
+
+**UI-02 · 已修复**　Edge 在轮询旧按钮状态时曾报告节点不属于当前文档。改为检测文档切换后，重新执行全套用例，结果见汇总。
+
+**为什么还要请求级测试？** 隐藏按钮只能说明页面没有展示入口。角色测试还会核对未登录请求返回 401、员工请求返回 403。本项目只用于本机练习，不包含真实企业认证。
