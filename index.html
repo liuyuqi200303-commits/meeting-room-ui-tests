@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>晴窗 · 会议室预约</title>
+<style>
+body{background:#edf4f3;color:#163d43;font:16px/1.7 "Microsoft Yahei",sans-serif;margin:7vh auto;width:min(92%,900px)}
+section,article{background:white;padding:25px;border-radius:18px;margin:18px 0;box-shadow:0 4px 16px #20404009}
+small{letter-spacing:3px;color:teal}label{display:inline-grid;gap:6px;margin:6px}
+input,select,button{font:inherit;padding:8px 14px;border:1px solid #cadad8;border-radius:8px;background:white}
+button{background:#096b64;color:white;cursor:pointer}article{display:flex;justify-content:space-between;align-items:center;padding:14px 22px}
+article button{background:#fff1ea;color:#913c25;border:none}#msg{color:#994d27}h1{margin:8px 0}
+</style>
+<small>晴窗 / OFFICE</small><h1>会议室预约</h1>
+<section id="login"><h2>员工登录</h2>
+<label>账号<input id="user"></label><label>密码<input type="password" id="pwd"></label>
+<button id="enter">登录</button><p>演示账号 demo　密码 room123</p></section>
+<main hidden id="desk"><section>
+<label>会议室<select id="room"><option>南风厅</option><option>青松厅</option></select></label>
+<label>日期<select id="day"></select></label>
+<label>开始<select id="start"></select></label>
+<label>结束<select id="end"></select></label>
+<button id="book">提交预约</button></section>
+<h2>我的预约</h2><label>筛选会议室<select id="filter"><option>全部</option><option>南风厅</option><option>青松厅</option></select></label>
+<div id="list"></div></main><p id="msg" role="status"></p>
+<script>
+const el=id=>document.getElementById(id), val=id=>el(id).value
+const say=t=>el('msg').textContent=t
+let rows=[]
+for(let i=1;i<=7;i++){
+ const d=new Date(); d.setDate(d.getDate()+i)
+ el('day').add(new Option(d.toLocaleDateString('sv-SE')))
+}
+for(let h=9;h<=18;h++){
+ for(const key of ['start','end']) el(key).add(new Option(String(h).padStart(2,'0')+':00'))
+}
+el('end').selectedIndex=1
+el('enter').onclick=()=>{
+ if(!val('user')||!val('pwd')) return say('请填写账号和密码')
+ if(val('user')!=='demo'||val('pwd')!=='room123') return say('账号或密码错误')
+ el('login').hidden=true;el('desk').hidden=false;say('')
+}
+function render(){
+ const list=el('list');list.replaceChildren()
+ for(const r of rows){
+  if(val('filter')!=='全部'&&val('filter')!==r.room) continue
+  const item=document.createElement('article'),btn=document.createElement('button')
+  item.textContent=[r.room,r.day,r.start+'–'+r.end].join('　')
+  btn.textContent='取消预约'
+  btn.onclick=()=>{
+   if(!confirm('确定取消这条预约吗？'))return
+   rows=rows.filter(x=>x!==r);render();say('已取消预约')
+  }
+  item.append(btn);list.append(item)
+ }
+ if(!list.childElementCount) list.textContent='暂无预约'
+}
+el('filter').onchange=render
+el('book').onclick=()=>{
+ const room=val('room'),day=val('day'),start=val('start'),end=val('end')
+ if(start>=end)return say('结束时间必须晚于开始时间')
+ if(rows.some(r=>r.room===room&&r.day===day&&start<r.end&&end>r.start))return say('该时段已被预约')
+ rows.push({room,day,start,end});el('filter').selectedIndex=0;render();say('预约成功')
+}
+render()
+</script></html>
