@@ -1,45 +1,143 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><title>晴窗 · 会议室预约</title>
-<style>
-body{background:#edf4f3;color:#163d43;font:16px/1.7 "Microsoft Yahei",sans-serif;margin:7vh auto;width:min(92%,900px)}
-section,article{background:white;padding:25px;border-radius:18px;margin:18px 0;box-shadow:0 4px 16px #20404009}
-small{letter-spacing:3px;color:teal}label{display:inline-grid;gap:6px;margin:6px}
-input,select,button{font:inherit;padding:8px 14px;border:1px solid #cadad8;border-radius:8px;background:white}
-button{background:#096b64;color:white;cursor:pointer}article{display:flex;justify-content:space-between;align-items:center;padding:14px 22px}
-article button{background:#fff1ea;color:#913c25;border:none}#msg{color:#994d27}h1{margin:8px 0}
-</style>
-<small>晴窗 / OFFICE</small><h1>会议室预约</h1>
-<style>form{display:inline-block} article[hidden]{display:none} #msg{color:#925027} header{display:flex;justify-content:space-between;align-items:center}</style>
-{% for m in get_flashed_messages() %}<p id="msg">{{m}}</p>{% endfor %}
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>晴窗 · 会议室预约</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+{% set reviewer = user in ('admin', 'manager') %}
+{% set role = {'admin': '管理员', 'manager': '部门主管'}.get(user, '员工') %}
+{% macro brand() %}
+  <div class="brand"><i aria-hidden="true"></i>晴窗</div>
+{% endmacro %}
+{% macro notices() %}
+  {% for m in get_flashed_messages() %}<p role="status" id="msg">{{ m }}</p>{% endfor %}
+{% endmacro %}
 {% if not user %}
-<section id="login"><h2>登录工作台</h2>
-<form method="post" action="/login">
-<label>账号<input id="user" name="user"></label><label>密码<input type="password" id="pwd" name="pwd"></label>
-<button id="enter">登录</button></form><p>员工 demo 或 guest · 管理员 admin · 演示密码 room123</p></section>
+  <section id="login">
+    {{ brand() }}
+    <h1>登录会议室工作台</h1>
+    {{ notices() }}
+    <form method="post" action="/login">
+      <label>账号<input id="user" name="user" autocomplete="username" placeholder="请输入演示账号"></label>
+      <label>密码<input type="password" id="pwd" name="pwd" autocomplete="current-password"></label>
+      <button id="enter">登录</button>
+    </form>
+    <p>员工 demo 或 guest　·　主管 manager　·　管理员 admin<br>演示密码 room123</p>
+  </section>
 {% else %}
-<main id="desk"><header><strong>{{user}} · {{'管理员' if user=='admin' else '员工'}}</strong>
-<form method="post" action="/logout"><button id="logout">退出</button></form></header>
-{% if user=='admin' %}
-<section id="manage"><h2>会议室管理</h2>
-<form method="post" action="/add"><input name="name" id="name" placeholder="会议室名称"><button id="add">新增</button></form>
-{% for r in rooms %}<p><form method="post" action="/rename">
-<input type="hidden" name="id" value="{{r.id}}"><input class="roomname" name="name" value="{{r.name}}">
-<button class="rename">改名</button><button formaction="/delete" class="delete">删除</button></form></p>{% endfor %}
-</section><h2>预约审批</h2>
-{% else %}
-<section><form method="post" action="/book">
-<label>会议室<select id="room" name="id">{% for r in rooms %}<option value="{{r.id}}">{{r.name}}</option>{% endfor %}</select></label>
-<label>日期<select id="day" name="day">{% for d in days %}<option>{{d}}</option>{% endfor %}</select></label>
-{% for key,title in [('start','开始'),('end','结束')] %}
-<label>{{title}}<select id="{{key}}" name="{{key}}">{% for h in range(9,19) %}<option value="{{h}}" {% if key=='end' and h==10 %}selected{% endif %}>{{'%02d'|format(h)}}:00</option>{% endfor %}</select></label>
-{% endfor %}
-<button id="book" {% if not rooms %}disabled{% endif %}>提交预约</button></form></section><h2>我的预约</h2>
+  <nav>
+    {{ brand() }}
+    <a href="#desk">工作台</a>
+    {% if user=='admin' %}<a href="#manage">会议室管理</a>{% endif %}
+    {% if not reviewer %}<a href="#reserve">新建预约</a>{% endif %}
+    <a href="#records">{{ '预约审批' if reviewer else '我的预约' }}</a>
+    <small>会议室管理系统<br>本地演示环境</small>
+  </nav>
+  <main id="desk">
+    <header>
+      <h1>会议室工作台</h1>
+      <form method="post" action="/logout">
+        <strong>{{ user }}</strong> · {{ role }}
+        <button id="logout" class="quiet">退出</button>
+      </form>
+    </header>
+    {{ notices() }}
+    <div class="stats">
+      <div>会议室<strong>{{ rooms|length }}</strong></div>
+      {% for state in ['待审批','已通过','已拒绝'] %}
+        <div>{{state}}<strong>{{ rows|selectattr('state','equalto',state)|list|length }}</strong></div>
+      {% endfor %}
+    </div>
+    {% if user=='admin' %}
+      <section id="manage">
+        <h2>会议室管理</h2>
+        <form method="post" action="/add">
+          <input name="name" id="name" placeholder="会议室名称" aria-label="新增会议室名称">
+          <button id="add">新增</button>
+        </form>
+        {% for r in rooms %}
+          <form method="post" action="/rename">
+            <input type="hidden" name="id" value="{{r.id}}">
+            <input class="roomname" name="name" value="{{r.name}}" aria-label="会议室名称">
+            <button class="rename">改名</button>
+            <button formaction="/delete" class="delete danger">删除</button>
+          </form>
+        {% endfor %}
+      </section>
+    {% elif not reviewer %}
+      <section id="reserve">
+        <h2>新建预约</h2>
+        <form method="post" action="/book">
+          <label>会议室<select id="room" name="id">{% for r in rooms %}<option value="{{r.id}}">{{r.name}}</option>{% endfor %}</select></label>
+          <label>日期<select id="day" name="day">{% for d in days %}<option>{{d}}</option>{% endfor %}</select></label>
+          {% for key,title in [('start','开始'),('end','结束')] %}
+            <label>{{title}}<select id="{{key}}" name="{{key}}">
+              {% for h in range(9,19) %}
+                <option value="{{h}}" {% if key=='end' and h==10 %}selected{% endif %}>{{'%02d'|format(h)}}:00</option>
+              {% endfor %}
+            </select></label>
+          {% endfor %}
+          <button id="book" {% if not rooms %}disabled{% endif %}>提交预约</button>
+        </form>
+      </section>
+    {% endif %}
+    <section id="records">
+      <h2>{{ '预约审批' if reviewer else '我的预约' }}</h2>
+      <div class="tools">
+        <label>关键词<input id="keyword" placeholder="搜索会议室、日期、申请人或状态"></label>
+        <label>筛选会议室<select id="filter">
+          <option value="">全部</option>
+          {% for r in rooms %}<option value="{{r.id}}">{{r.name}}</option>{% endfor %}
+        </select></label>
+      </div>
+      <div class="columns" aria-hidden="true">
+        <span>会议室</span><span>日期</span><span>时间</span><span>申请人</span><span>状态</span><span>操作</span>
+      </div>
+      <div id="list">
+        {% for b in rows %}
+          <article data-room="{{b.room}}">
+            <strong>{{b.name}}</strong>
+            <span>{{b.daystr}}</span>
+            <span>{{'%02d:00–%02d:00'|format(b.start_h,b.end_h)}}</span>
+            <span>{{b.owner}}</span>
+            <span class="status" data-state="{{b.state}}">{{b.state}}</span>
+            <form method="post">
+              <input type="hidden" name="id" value="{{b.id}}">
+              {% if reviewer and b.state=='待审批' %}
+                <button id="approve-{{b.id}}" formaction="/approve">通过</button>
+                <button id="reject-{{b.id}}" formaction="/reject" class="danger">拒绝</button>
+              {% elif not reviewer and b.state!='已拒绝' %}
+                <button formaction="/cancel" class="danger" onclick="return confirm('确认取消预约吗？')">取消预约</button>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </form>
+          </article>
+        {% else %}<p class="muted">暂无预约</p>{% endfor %}
+      </div>
+      <p id="empty" hidden>没有匹配的预约</p>
+    </section>
+  </main>
+  <script>
+    const keyword = document.getElementById('keyword');
+    const filter = document.getElementById('filter');
+    const rows = [...document.querySelectorAll('#list article')];
+    function applyFilter() {
+      const query = keyword.value.trim().toLowerCase();
+      for (const row of rows) {
+        // Only search data columns. Action labels must never match a status.
+        const fields = row.querySelectorAll(':scope > strong, :scope > span');
+        const match = [...fields].some(field => field.textContent.toLowerCase().includes(query));
+        row.hidden = !match || (filter.value !== '' && row.dataset.room !== filter.value);
+      }
+      document.getElementById('empty').hidden = !rows.length || rows.some(row => !row.hidden);
+    }
+    keyword.addEventListener('input', applyFilter);
+    filter.addEventListener('change', applyFilter);
+    window.addEventListener('pageshow', applyFilter);
+  </script>
 {% endif %}
-<label>筛选会议室<select id="filter" onchange="document.querySelectorAll('article').forEach(a=>a.hidden=!!this.value&&a.dataset.room!==this.value)">
-<option value="">全部</option>{% for r in rooms %}<option value="{{r.id}}">{{r.name}}</option>{% endfor %}</select></label>
-<div id="list">{% for b in rows %}
-<article data-room="{{b.room}}">{{b.name}}　{{b.daystr}}　{{'%02d:00–%02d:00'|format(b.start_h,b.end_h)}}　{{b.owner}}　{{b.state}}
-<form method="post"><input type="hidden" name="id" value="{{b.id}}">
-{% if user=='admin' and b.state=='待审批' %}<button id="approve-{{b.id}}" formaction="/approve">通过</button><button id="reject-{{b.id}}" formaction="/reject">拒绝</button>
-{% elif user!='admin' and b.state!='已拒绝' %}<button formaction="/cancel" onclick="return confirm('确认取消预约吗？')">取消预约</button>{% endif %}
-</form></article>{% else %}暂无预约{% endfor %}</div></main>{% endif %}</html>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>会议室预约 · 回归测试</title>
+    <style>body{font:16px/1.6 system-ui;color:#14364a;background:#f1f6fa;width:min(92%,820px);margin:4em auto}
+    header{background:#10384a;color:white;padding:24px;border-radius:16px}b{font-size:34px;color:#84e4cc}
+    table{background:white;width:100%;margin:20px auto;border-collapse:collapse}
+    th,td{text-align:left;padding:15px;border-bottom:1px solid #dbe6eb}td:last-child{white-space:nowrap;color:#11665d}</style>
+    <header>QA　/　会议室预约<h1>回归测试报告</h1><b>70 / 70</b>　用例通过</header>
+    <p>回归快照 · Chrome · SQLite</p>
+    <table><tr><th>验证内容</th><th>通过 / 总数</th></tr><tr><td>无效名称不能新增会议室</td><td>5 / 5</td></tr><tr><td>新增改名后员工可查，删除后恢复原数量</td><td>4 / 4</td></tr><tr><td>审批通过占用时段，拒绝释放时段</td><td>4 / 4</td></tr><tr><td>有预约记录的会议室不能删除</td><td>2 / 2</td></tr><tr><td>未登录返回401，员工管理操作返回403</td><td>5 / 5</td></tr><tr><td>刷新页面后预约仍可查</td><td>3 / 3</td></tr><tr><td>退出并刷新后显示登录页</td><td>3 / 3</td></tr><tr><td>通过后取消，另一人可预约原时段</td><td>5 / 5</td></tr><tr><td>无效登录显示明确提示</td><td>4 / 4</td></tr><tr><td>非递增时间被拒绝</td><td>2 / 2</td></tr><tr><td>冲突提示且列表保持不变</td><td>5 / 5</td></tr><tr><td>相邻时段或不同日期和房间允许预约</td><td>4 / 4</td></tr><tr><td>切换筛选及恢复全部</td><td>1 / 1</td></tr><tr><td>取消弹窗保留，确认后可重订</td><td>1 / 1</td></tr><tr><td>主管审批后页面和数据库状态一致</td><td>6 / 6</td></tr><tr><td>主管无会议室维护和代订权限</td><td>5 / 5</td></tr><tr><td>关键词与会议室筛选取交集</td><td>6 / 6</td></tr><tr><td>终态禁止再次审批</td><td>4 / 4</td></tr><tr><td>主管退出后回到登录页</td><td>1 / 1</td></tr></table></html>

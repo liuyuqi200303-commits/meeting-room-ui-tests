@@ -29,7 +29,7 @@ def test_review(desk, decision, room, day):
     desk.book(room=room, day=day)
     assert "待审批" in desk.rows()[0]
     desk.switch("admin")
-    desk.submit(desk.field(decision + "-1"))
+    desk.decide(decision)
     desk.switch("demo")
     assert ("已通过" if decision == "approve" else "已拒绝") in desk.rows()[0]
     desk.switch("guest")
@@ -75,7 +75,7 @@ def test_logout(page, user):
 def test_approved_cancel(desk, start, end):
     desk.book(start, end)
     desk.switch("admin")
-    desk.submit(desk.field("approve-1"))
+    desk.decide("approve")
     desk.switch("demo")
     desk.cancel(True)
     assert desk.field("list").text == "暂无预约"

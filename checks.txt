@@ -12,3 +12,8 @@ overlap 冲突提示且列表保持不变
 allowed 相邻时段或不同日期和房间允许预约
 filter 切换筛选及恢复全部
 cancel_and_rebook 取消弹窗保留，确认后可重订
+manager_review 主管审批后页面和数据库状态一致
+manager_scope 主管无会议室维护和代订权限
+search 关键词与会议室筛选取交集
+review_once 终态禁止再次审批
+manager_logout 主管退出后回到登录页

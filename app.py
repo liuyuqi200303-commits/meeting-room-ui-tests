@@ -29,7 +29,7 @@ def create_app(path):
         with transaction(path) as q:
             rooms = q("SELECT * FROM rooms ORDER BY id").fetchall()
             sql = "SELECT b.*,r.name FROM bookings b JOIN rooms r ON b.room=r.id WHERE state!='取消' "
-            if user == "admin":
+            if user in ("admin", "manager"):
                 rows = q(sql + "ORDER BY b.id").fetchall()
             else:
                 rows = q(sql + "AND owner=? ORDER BY b.id", user).fetchall()
@@ -49,7 +49,10 @@ def create_app(path):
         if action == "login":
             if not f.get("user") or not f.get("pwd"):
                 return done("请填写账号和密码")
-            if f["user"] not in ("demo", "guest", "admin") or f["pwd"] != "room123":
+            if (
+                f["user"] not in ("demo", "guest", "admin", "manager")
+                or f["pwd"] != "room123"
+            ):
                 return done("账号或密码错误")
             session["user"] = f["user"]
             return redirect("/")
@@ -62,7 +65,7 @@ def create_app(path):
         with transaction(path) as q:
             lock(q)
             if action == "book":
-                if user == "admin":
+                if user in ("admin", "manager"):
                     abort(403)
                 day = f.get("day")
                 a, b = f.get("start", type=int), f.get("end", type=int)
@@ -97,7 +100,9 @@ def create_app(path):
                 ).rowcount:
                     abort(403)
                 return done("已取消预约")
-            if user != "admin":
+            if user != "admin" and not (
+                user == "manager" and action in ("approve", "reject")
+            ):
                 abort(403)
             if action in ("approve", "reject"):
                 if not q(

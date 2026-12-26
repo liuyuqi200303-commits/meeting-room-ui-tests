@@ -1,4 +1,2 @@
-Chrome / SQLite / Python 3.12
-48 passed in 128.94s (0:02:08)
-Edge / MySQL 8.0.40 / Python 3.12
-48 passed in 149.19s (0:02:29)
+Python 3.12 / SQLite / Chrome + Flask
+70 passed in 241.38s (0:04:01)

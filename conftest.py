@@ -4,7 +4,7 @@ from werkzeug.serving import make_server
 from selenium import webdriver
 from app import create_app
 from storage import database
-from pages import BookingPage
+from pages import Workspace
 
 
 @pytest.fixture(scope="session")
@@ -20,12 +20,13 @@ def driver():
 
 @pytest.fixture
 def page(driver, database):
-    with make_server("127.0.0.1", 0, create_app(database)) as server:
+    with make_server("127.0.0.1", 0, create_app(database), threaded=True) as server:
         t = Thread(target=server.serve_forever, args=(0.02,), daemon=True)
         t.start()
         try:
+            driver.delete_all_cookies()
             driver.get(f"http://127.0.0.1:{server.server_port}/")
-            yield BookingPage(driver)
+            yield Workspace(driver)
         finally:
             server.shutdown()
             t.join()
